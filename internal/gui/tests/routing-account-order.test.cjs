@@ -49,7 +49,7 @@ function fixture(lang) {
     group: { id: "mixed", name: "Mixed", routing: "usage", affinity: "", members }, order,
     tries: [{ id: order[0].id, model: "m", start: new Date(t0 + 10).toISOString(), done: true, status: 200, ms: 300 }], done: true, status: 200, ms: 320, tokens: 100 };
   const state = { agents: [{ id: "claude", name: "Claude", icon: "generic", path: "/fixture", fields: [] }], profiles: [], settings: { lang, theme: "light" } };
-  const f = { providers, wait: [] };
+  const f = { providers, trace: route, wait: [] };
   f.route = async (r) => {
     const req = r.request(), url = new URL(req.url());
     const json = (data) => r.fulfill({ json: data });
@@ -87,6 +87,26 @@ const seated = (page) => page.locator(".rt-accts > li[title]:not(.rt-fold)").eva
 const listed = (f) => Object.fromEntries(f.providers.providers.map((p) => [p.id, p.account ? p.account.logins.map((l) => l.user) : p.keyList.map((k) => k.name)]));
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
+  test(`${engine}: a relay keeps its place between account-bound members`, async (t) => {
+    const f = fixture("en"), r = f.trace;
+    const accountA = r.order.find((w) => w.who === "ag-a@x.test");
+    const accountB = r.order.find((w) => w.who === "ag-b@x.test");
+    const relay = r.order.find((w) => w.provider === "relay");
+    r.group.routing = "order";
+    r.group.members = ["antigravity/m", "relay/m", "antigravity/m"];
+    [accountA, relay, accountB].forEach((w, i) => { w.memberPlace = i + 1; });
+    // The request kept B. The drawing still follows the configured member order.
+    r.order = [accountB, accountA, relay];
+    r.tries[0].id = accountB.id;
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    t.after(async () => { for (const w of f.wait) w(); await browser.close(); });
+    const page = await browser.newPage();
+    await page.route("**/*", f.route);
+    await page.goto("http://magpie.test/?view=routing");
+    const rows = page.locator(".rt-accts > li[title]:not(.rt-fold)");
+    await rows.nth(2).waitFor();
+    assert.deepEqual(await rows.evaluateAll((ls) => ls.map((l) => l.title)), [accountA.id, relay.id, accountB.id]);
+  });
   for (const lang of ["en", "zh"]) {
     test(`${engine} ${lang}: the live routing stage seats accounts in their dragged order`, { timeout: 60000 }, async (t) => {
       const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));

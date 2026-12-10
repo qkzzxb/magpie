@@ -110,6 +110,8 @@ type candidate struct {
 	// what a member listed after it stands in for (standsInFor)
 	member string
 	place  int
+	// memberPlace is the leaf position recorded for the routing diagram.
+	memberPlace int
 	// redact is what the groups the member is in say of masking
 	// (Member.Masking): "" for one that is in none, or none says
 	redact string
@@ -890,6 +892,7 @@ func planLevel(g provider.Group, ms []provider.Member, depth int, from provider.
 				l[i].patience = innerPatience(m)
 				if len(m.Path) > 0 {
 					l[i].member = m.Path[0]
+					l[i].memberPlace = m.At + 1
 				}
 			}
 		}
