@@ -515,6 +515,8 @@ type Weighed struct {
 	// order the provider's page shows and a drag sets (#217); routing may
 	// weigh them in another
 	Rank int `json:"rank,omitempty"`
+	// MemberPlace is the configured leaf position in the group, counting from one.
+	MemberPlace int `json:"memberPlace,omitempty"`
 	// Aside: a key made for another protocol than the keys routed over,
 	// tried only after them
 	Aside bool `json:"aside,omitempty"`
@@ -722,7 +724,7 @@ func (w Weighed) shown() string {
 
 func weighed(c candidate, p provider.Provider, wg weighing, fallback bool, from provider.Protocol) Weighed {
 	w := Weighed{ID: c.rest, Provider: p.ID, Name: p.Name, Icon: p.Icon, Preset: p.Preset, Model: c.model, Fixed: c.effort, Fast: c.fast, Ultra: c.fast && c.ultra,
-		Routing: p.Routing, Fallback: fallback, Shared: c.rest != p.ID, Rank: c.rank, NoURL: c.noURL, Reserve: c.reserve, UseFirst: c.p.UseFirst, PastCap: c.pastCap}
+		Routing: p.Routing, Fallback: fallback, Shared: c.rest != p.ID, Rank: c.rank, MemberPlace: c.memberPlace, NoURL: c.noURL, Reserve: c.reserve, UseFirst: c.p.UseFirst, PastCap: c.pastCap}
 	switch {
 	case c.p.Account != nil:
 		w.Kind, w.Who, w.Agent, w.Plan = "account", c.p.Account.User, c.p.Account.Agent, c.p.Account.Plan

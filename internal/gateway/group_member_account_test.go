@@ -56,6 +56,9 @@ func TestGroupMemberAccountsInOrder(t *testing.T) {
 	}
 	// the trace says the member's other account was left out for it
 	r := s.trace.routes[len(s.trace.routes)-1]
+	if len(r.Order) != 3 || r.Order[0].MemberPlace != 1 || r.Order[1].MemberPlace != 2 || r.Order[2].MemberPlace != 3 {
+		t.Fatalf("trace lost the configured positions of the account-bound members: %+v", r.Order)
+	}
 	if !slices.ContainsFunc(r.Left, func(w Weighed) bool { return w.Held && w.HeldOwn && w.HeldBy == "Chain" }) {
 		t.Fatalf("route left %+v", r.Left)
 	}
